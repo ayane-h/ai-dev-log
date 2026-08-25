@@ -1,0 +1,531 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI活用ログ</title>
+<style>
+  :root{
+    --paper: #ECE7DA;
+    --paper-line: #D6CFBB;
+    --ink: #2C2B2E;
+    --ink-soft: #6B6A63;
+    --pen: #33507A;
+    --pen-soft: #5A76A0;
+    --stamp: #A8442F;
+    --stamp-bg: #F3E3DA;
+    --card: #F6F3E9;
+    --danger: #A8442F;
+  }
+  *{ box-sizing: border-box; }
+  body{
+    margin:0;
+    background:
+      linear-gradient(var(--paper-line) 1px, transparent 1px) 0 0/100% 28px,
+      var(--paper);
+    font-family: "Hiragino Sans", "Yu Gothic", "Helvetica Neue", Arial, sans-serif;
+    color: var(--ink);
+    padding: 28px 20px 60px;
+  }
+  .wrap{ max-width: 820px; margin: 0 auto; }
+  h1{
+    font-family: Georgia, "Hiragino Mincho ProN", serif;
+    font-size: 26px;
+    font-weight: 700;
+    margin: 0 0 2px;
+    letter-spacing: 0.02em;
+  }
+  .sub{ color: var(--ink-soft); font-size: 13px; margin: 0 0 18px; }
+  .tabs{ display:flex; gap:2px; margin-bottom: 18px; }
+  .tab{
+    padding: 9px 18px 8px;
+    background: var(--paper);
+    border: 1px solid var(--ink);
+    border-bottom: none;
+    border-radius: 8px 8px 0 0;
+    cursor: pointer;
+    font-size: 13.5px;
+    color: var(--ink-soft);
+    position: relative; top: 1px;
+  }
+  .tab.active{ background: var(--card); color: var(--ink); font-weight: 700; }
+  .panel{
+    background: var(--card);
+    border: 1px solid var(--ink);
+    border-radius: 0 8px 8px 8px;
+    padding: 22px;
+  }
+  .hidden{ display:none !important; }
+  .row{ display:flex; gap:14px; margin-bottom: 14px; flex-wrap: wrap; }
+  .field{ flex: 1 1 160px; }
+  .field.wide{ flex: 2 1 260px; }
+  label{ display:block; font-size: 12px; color: var(--ink-soft); margin-bottom: 4px; }
+  input[type=text], input[type=date], select, textarea{
+    width: 100%;
+    font-family: inherit;
+    font-size: 14px;
+    padding: 8px 10px;
+    border: 1px solid #B8B2A0;
+    border-radius: 5px;
+    background: #FFFEFA;
+    color: var(--ink);
+  }
+  input:focus, select:focus, textarea:focus{ outline: 2px solid var(--pen-soft); outline-offset: 1px; }
+  textarea{ resize: vertical; line-height: 1.6; }
+  #memo{ min-height: 130px; }
+  .memo-hint{ font-size: 11.5px; color: var(--ink-soft); margin-top: 4px; }
+  .btn{
+    font-family: inherit;
+    font-size: 14px;
+    padding: 10px 18px;
+    border-radius: 6px;
+    border: 1px solid var(--ink);
+    background: #FFFEFA;
+    color: var(--ink);
+    cursor: pointer;
+  }
+  .btn:hover{ background: #FFFDF3; }
+  .btn:disabled{ opacity: 0.5; cursor: default; }
+  .btn.primary{ background: var(--pen); color: #fff; border-color: var(--pen); }
+  .btn.primary:hover{ background: var(--pen-soft); }
+  .btn.small{ padding: 6px 12px; font-size: 12.5px; }
+  .btn.danger{ border-color: var(--danger); color: var(--danger); background: #fff; }
+  .divider{ border: none; border-top: 1px dashed #B8B2A0; margin: 20px 0; }
+  .section-title{ font-size: 13px; font-weight: 700; color: var(--ink-soft); margin: 0 0 10px; display:flex; align-items:center; gap:8px; }
+  .structured-grid{ display:grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 14px; }
+  .structured-grid textarea{ min-height: 64px; font-size: 13px; }
+  @media (max-width: 560px){ .structured-grid{ grid-template-columns: 1fr; } }
+  .status{ font-size: 12.5px; color: var(--ink-soft); margin: 8px 0; min-height: 16px; }
+  .status.err{ color: var(--danger); }
+  #mdPreview{ min-height: 220px; font-family: "SF Mono", Consolas, Menlo, monospace; font-size: 12.5px; line-height: 1.7; }
+  .actions{ display:flex; gap: 10px; margin-top: 12px; flex-wrap: wrap; }
+  .stamp{
+    display:inline-block;
+    font-family: "SF Mono", Consolas, Menlo, monospace;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    color: var(--stamp);
+    border: 2px solid var(--stamp);
+    background: var(--stamp-bg);
+    padding: 2px 8px;
+    border-radius: 3px;
+    transform: rotate(-2deg);
+  }
+  .entry-card{
+    border: 1px solid #C9C3B0;
+    border-radius: 6px;
+    padding: 12px 14px;
+    margin-bottom: 10px;
+    background: #FFFEFA;
+    cursor: pointer;
+    position: relative;
+  }
+  .entry-card:hover{ border-color: var(--ink); }
+  .entry-top{ display:flex; justify-content: space-between; align-items:center; gap: 10px; margin-bottom: 6px; }
+  .entry-date{ font-family: "SF Mono", Consolas, Menlo, monospace; font-size: 12px; color: var(--ink-soft); }
+  .entry-topic{ font-size: 14px; font-weight: 700; margin: 2px 0 6px; }
+  .empty{ color: var(--ink-soft); font-size: 13px; padding: 20px 0; text-align:center; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>AI活用ログ</h1>
+  <p class="sub">雑に書く → AIが整理する → 自分で直す → Markdownを出す</p>
+
+  <div class="tabs">
+    <div class="tab active" id="tabRecordBtn" onclick="switchTab('record')">記録する</div>
+    <div class="tab" id="tabListBtn" onclick="switchTab('list')">ログ一覧</div>
+  </div>
+
+  <div class="panel" id="panelRecord">
+    <div class="row">
+      <div class="field wide">
+        <label for="appKey">合言葉(初回のみ・Vercelに設定したAPP_ACCESS_KEYと同じ文字列)</label>
+        <input type="password" id="appKey" placeholder="合言葉を入力">
+      </div>
+    </div>
+    <div class="row">
+      <div class="field">
+        <label for="date">日付</label>
+        <input type="date" id="date">
+      </div>
+      <div class="field wide">
+        <label for="topic">トピック</label>
+        <input type="text" id="topic" placeholder="例: 金沢市のゴミ情報を調査">
+      </div>
+    </div>
+    <div class="row">
+      <div class="field">
+        <label for="phase">工程</label>
+        <select id="phase">
+          <option>調査</option>
+          <option>要件定義</option>
+          <option>設計</option>
+          <option>技術選定</option>
+          <option>実装</option>
+          <option>テスト</option>
+          <option>レビュー</option>
+          <option>改善</option>
+          <option>振り返り</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="aiTool">使用AI</label>
+        <select id="aiTool">
+          <option>Claude</option>
+          <option>ChatGPT</option>
+          <option>Gemini</option>
+          <option>その他</option>
+        </select>
+      </div>
+    </div>
+
+    <label for="memo">作業メモ(自由に書いてOK)</label>
+    <textarea id="memo" placeholder="例: 金沢市のゴミのページ調べた。Claudeに何調べればいいか聞いたら曜日とか地域とか言われた。公式サイト見たら一部違ってた。AIはそのまま信用したらあかんなと思った。"></textarea>
+    <p class="memo-hint">フォーマットは気にしなくてOK。思ったことをそのまま書いてください。<span id="memoCount" style="float:right;">0 / 4000文字</span></p>
+
+    <div class="actions">
+      <button class="btn primary" id="organizeBtn" onclick="organizeLog()">ログを整理する</button>
+      <button class="btn" onclick="clearForm()">クリア</button>
+    </div>
+    <div class="status" id="organizeStatus"></div>
+
+    <div id="structuredSection" class="hidden">
+      <hr class="divider">
+      <p class="section-title"><span class="stamp" id="phaseStamp">調査</span> 整理結果(自由に編集できます)</p>
+      <div class="structured-grid">
+        <div><label>AI活用(何を依頼したか)</label><textarea id="f_aiUsage"></textarea></div>
+        <div><label>わかったこと</label><textarea id="f_findings"></textarea></div>
+        <div><label>検証(どう確認したか)</label><textarea id="f_verification"></textarea></div>
+        <div><label>自分の判断</label><textarea id="f_judgment"></textarea></div>
+        <div><label>効果</label><textarea id="f_effect"></textarea></div>
+        <div><label>学び・失敗</label><textarea id="f_learning"></textarea></div>
+      </div>
+      <button class="btn small" onclick="buildMarkdown()">Markdownを生成/更新</button>
+
+      <hr class="divider">
+      <p class="section-title">Markdownプレビュー(直接編集もできます)</p>
+      <textarea id="mdPreview"></textarea>
+      <div class="actions">
+        <button class="btn primary" onclick="copyMarkdown()">Markdownをコピー</button>
+        <button class="btn" onclick="saveEntry()">ログとして保存</button>
+      </div>
+      <div class="status" id="saveStatus"></div>
+    </div>
+  </div>
+
+  <div class="panel hidden" id="panelList">
+    <p class="section-title">保存したログ</p>
+    <div id="entryList"><div class="empty">まだ保存したログはありません</div></div>
+  </div>
+</div>
+
+<script>
+let currentEntryId = null;
+let draftTimer = null;
+const MAX_MEMO_LENGTH = 4000;
+const MAX_TOPIC_LENGTH = 200;
+
+function lsGet(key){
+  const v = localStorage.getItem(key);
+  if(!v) return null;
+  try{ return JSON.parse(v); }catch(e){ return null; }
+}
+function lsSet(key, value){ localStorage.setItem(key, JSON.stringify(value)); }
+function lsDelete(key){ localStorage.removeItem(key); }
+
+function todayStr(){
+  const d = new Date();
+  const m = String(d.getMonth()+1).padStart(2,'0');
+  const day = String(d.getDate()).padStart(2,'0');
+  return d.getFullYear()+'-'+m+'-'+day;
+}
+function fmtDateForMd(iso){
+  if(!iso) return todayStr().replaceAll('-','/');
+  return iso.replaceAll('-','/');
+}
+
+function saveAppKey(){
+  localStorage.setItem('appKey', document.getElementById('appKey').value);
+}
+
+function switchTab(tab){
+  document.getElementById('panelRecord').classList.toggle('hidden', tab!=='record');
+  document.getElementById('panelList').classList.toggle('hidden', tab!=='list');
+  document.getElementById('tabRecordBtn').classList.toggle('active', tab==='record');
+  document.getElementById('tabListBtn').classList.toggle('active', tab==='list');
+  if(tab==='list') renderEntryList();
+}
+
+function getFormState(){
+  return {
+    date: document.getElementById('date').value,
+    topic: document.getElementById('topic').value,
+    phase: document.getElementById('phase').value,
+    aiTool: document.getElementById('aiTool').value,
+    memo: document.getElementById('memo').value
+  };
+}
+
+function scheduleDraftSave(){
+  clearTimeout(draftTimer);
+  draftTimer = setTimeout(() => {
+    try{ lsSet('draft', getFormState()); }catch(e){ console.error('draft save failed', e); }
+  }, 400);
+}
+
+function loadDraft(){
+  document.getElementById('date').value = todayStr();
+  const d = lsGet('draft');
+  if(d){
+    if(d.date) document.getElementById('date').value = d.date;
+    if(d.topic) document.getElementById('topic').value = d.topic;
+    if(d.phase) document.getElementById('phase').value = d.phase;
+    if(d.aiTool) document.getElementById('aiTool').value = d.aiTool;
+    if(d.memo) document.getElementById('memo').value = d.memo;
+  }
+  const savedKey = localStorage.getItem('appKey');
+  if(savedKey) document.getElementById('appKey').value = savedKey;
+  updateMemoCount();
+}
+
+function updateMemoCount(){
+  const len = document.getElementById('memo').value.length;
+  const el = document.getElementById('memoCount');
+  el.textContent = `${len} / ${MAX_MEMO_LENGTH}文字`;
+  el.style.color = len > MAX_MEMO_LENGTH ? 'var(--danger)' : '';
+}
+
+function clearForm(){
+  document.getElementById('date').value = todayStr();
+  document.getElementById('topic').value = '';
+  document.getElementById('phase').value = '調査';
+  document.getElementById('aiTool').value = 'Claude';
+  document.getElementById('memo').value = '';
+  document.getElementById('structuredSection').classList.add('hidden');
+  document.getElementById('organizeStatus').textContent = '';
+  document.getElementById('saveStatus').textContent = '';
+  currentEntryId = null;
+  scheduleDraftSave();
+}
+
+async function organizeLog(){
+  const state = getFormState();
+  const statusEl = document.getElementById('organizeStatus');
+  if(!state.memo.trim()){
+    statusEl.textContent = '作業メモを書いてから整理してください。';
+    statusEl.classList.add('err');
+    return;
+  }
+  if(state.memo.length > MAX_MEMO_LENGTH){
+    statusEl.textContent = `作業メモは${MAX_MEMO_LENGTH}文字以内にしてください(現在${state.memo.length}文字)。`;
+    statusEl.classList.add('err');
+    return;
+  }
+  if(state.topic.length > MAX_TOPIC_LENGTH){
+    statusEl.textContent = `トピックは${MAX_TOPIC_LENGTH}文字以内にしてください。`;
+    statusEl.classList.add('err');
+    return;
+  }
+  statusEl.classList.remove('err');
+  statusEl.textContent = 'AIが整理中...';
+  document.getElementById('organizeBtn').disabled = true;
+
+  try{
+    const response = await fetch('/api/organize', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-app-key': localStorage.getItem('appKey') || ''
+      },
+      body: JSON.stringify(state)
+    });
+    const parsed = await response.json();
+    if(!response.ok){
+      throw new Error(parsed.error || 'unknown error');
+    }
+    document.getElementById('f_aiUsage').value = parsed.aiUsage || '';
+    document.getElementById('f_findings').value = parsed.findings || '';
+    document.getElementById('f_verification').value = parsed.verification || '';
+    document.getElementById('f_judgment').value = parsed.judgment || '';
+    document.getElementById('f_effect').value = parsed.effect || '';
+    document.getElementById('f_learning').value = parsed.learning || '';
+    document.getElementById('phaseStamp').textContent = state.phase;
+    document.getElementById('structuredSection').classList.remove('hidden');
+    statusEl.textContent = '整理しました。内容を確認・編集してください。';
+    buildMarkdown();
+  }catch(e){
+    console.error(e);
+    statusEl.textContent = '整理に失敗しました(' + e.message + ')。';
+    statusEl.classList.add('err');
+  }finally{
+    document.getElementById('organizeBtn').disabled = false;
+  }
+}
+
+function buildMarkdown(){
+  const state = getFormState();
+  const f = {
+    aiUsage: document.getElementById('f_aiUsage').value,
+    findings: document.getElementById('f_findings').value,
+    verification: document.getElementById('f_verification').value,
+    judgment: document.getElementById('f_judgment').value,
+    effect: document.getElementById('f_effect').value,
+    learning: document.getElementById('f_learning').value
+  };
+  const md = `## ${fmtDateForMd(state.date)}
+
+### ${state.topic || '(トピック未入力)'}
+
+#### 工程
+${state.phase}
+
+#### AI活用
+${f.aiUsage}
+
+#### わかったこと
+${f.findings}
+
+#### 検証
+${f.verification}
+
+#### 自分の判断
+${f.judgment}
+
+#### 効果
+${f.effect}
+
+#### 学び・失敗
+${f.learning}
+`;
+  document.getElementById('mdPreview').value = md;
+}
+
+async function copyMarkdown(){
+  const md = document.getElementById('mdPreview').value;
+  const s = document.getElementById('saveStatus');
+  try{
+    await navigator.clipboard.writeText(md);
+    s.textContent = 'コピーしました。ai-log.md に貼り付けてください。';
+    s.classList.remove('err');
+  }catch(e){
+    s.textContent = 'コピーに失敗しました。プレビュー欄から手動で選択してコピーしてください。';
+    s.classList.add('err');
+  }
+}
+
+function saveEntry(){
+  const state = getFormState();
+  const statusEl = document.getElementById('saveStatus');
+  if(!state.memo.trim()){
+    statusEl.textContent = '作業メモが空です。';
+    statusEl.classList.add('err');
+    return;
+  }
+  const id = currentEntryId || Date.now().toString();
+  const entry = {
+    id,
+    date: state.date || todayStr(),
+    topic: state.topic,
+    phase: state.phase,
+    aiTool: state.aiTool,
+    rawMemo: state.memo,
+    structured: {
+      aiUsage: document.getElementById('f_aiUsage').value,
+      findings: document.getElementById('f_findings').value,
+      verification: document.getElementById('f_verification').value,
+      judgment: document.getElementById('f_judgment').value,
+      effect: document.getElementById('f_effect').value,
+      learning: document.getElementById('f_learning').value
+    },
+    markdown: document.getElementById('mdPreview').value,
+    updatedAt: Date.now()
+  };
+  try{
+    lsSet('entry:' + id, entry);
+    let index = lsGet('entries-index') || [];
+    index = index.filter(e => e.id !== id);
+    index.unshift({ id, date: entry.date, topic: entry.topic, phase: entry.phase });
+    lsSet('entries-index', index);
+    currentEntryId = id;
+    statusEl.classList.remove('err');
+    statusEl.textContent = '保存しました。';
+  }catch(e){
+    console.error(e);
+    statusEl.textContent = '保存に失敗しました。';
+    statusEl.classList.add('err');
+  }
+}
+
+function renderEntryList(){
+  const listEl = document.getElementById('entryList');
+  const index = lsGet('entries-index') || [];
+  if(index.length === 0){
+    listEl.innerHTML = '<div class="empty">まだ保存したログはありません</div>';
+    return;
+  }
+  listEl.innerHTML = '';
+  for(const item of index){
+    const card = document.createElement('div');
+    card.className = 'entry-card';
+    card.innerHTML = `
+      <div class="entry-top">
+        <span class="entry-date">${item.date || ''}</span>
+        <span class="stamp">${item.phase || ''}</span>
+      </div>
+      <div class="entry-topic">${item.topic || '(トピックなし)'}</div>
+    `;
+    const delBtn = document.createElement('button');
+    delBtn.className = 'btn small danger';
+    delBtn.textContent = '削除';
+    delBtn.onclick = (ev) => { ev.stopPropagation(); deleteEntry(item.id); };
+    card.appendChild(delBtn);
+    card.addEventListener('click', () => loadEntry(item.id));
+    listEl.appendChild(card);
+  }
+}
+
+function loadEntry(id){
+  const entry = lsGet('entry:' + id);
+  if(!entry) return;
+  currentEntryId = entry.id;
+  document.getElementById('date').value = entry.date || todayStr();
+  document.getElementById('topic').value = entry.topic || '';
+  document.getElementById('phase').value = entry.phase || '調査';
+  document.getElementById('aiTool').value = entry.aiTool || 'Claude';
+  document.getElementById('memo').value = entry.rawMemo || '';
+  document.getElementById('f_aiUsage').value = entry.structured?.aiUsage || '';
+  document.getElementById('f_findings').value = entry.structured?.findings || '';
+  document.getElementById('f_verification').value = entry.structured?.verification || '';
+  document.getElementById('f_judgment').value = entry.structured?.judgment || '';
+  document.getElementById('f_effect').value = entry.structured?.effect || '';
+  document.getElementById('f_learning').value = entry.structured?.learning || '';
+  document.getElementById('phaseStamp').textContent = entry.phase || '';
+  document.getElementById('mdPreview').value = entry.markdown || '';
+  document.getElementById('structuredSection').classList.remove('hidden');
+  document.getElementById('saveStatus').textContent = '';
+  document.getElementById('organizeStatus').textContent = '';
+  switchTab('record');
+}
+
+function deleteEntry(id){
+  let index = lsGet('entries-index') || [];
+  index = index.filter(e => e.id !== id);
+  lsSet('entries-index', index);
+  lsDelete('entry:' + id);
+  if(currentEntryId === id) currentEntryId = null;
+  renderEntryList();
+}
+
+loadDraft();
+['date','topic','phase','aiTool','memo'].forEach(id => {
+  const el = document.getElementById(id);
+  el.addEventListener('input', scheduleDraftSave);
+  el.addEventListener('change', scheduleDraftSave);
+});
+document.getElementById('memo').addEventListener('input', updateMemoCount);
+document.getElementById('appKey').addEventListener('input', saveAppKey);
+</script>
+</body>
+</html>
