@@ -170,15 +170,6 @@
           <option>振り返り</option>
         </select>
       </div>
-      <div class="field">
-        <label for="aiTool">使用AI</label>
-        <select id="aiTool">
-          <option>Claude</option>
-          <option>ChatGPT</option>
-          <option>Gemini</option>
-          <option>その他</option>
-        </select>
-      </div>
     </div>
 
     <label for="memo">作業メモ(自由に書いてOK)</label>
@@ -263,7 +254,7 @@ function getFormState(){
     date: document.getElementById('date').value,
     topic: document.getElementById('topic').value,
     phase: document.getElementById('phase').value,
-    aiTool: document.getElementById('aiTool').value,
+    aiTool: 'Gemini',
     memo: document.getElementById('memo').value
   };
 }
@@ -282,7 +273,6 @@ function loadDraft(){
     if(d.date) document.getElementById('date').value = d.date;
     if(d.topic) document.getElementById('topic').value = d.topic;
     if(d.phase) document.getElementById('phase').value = d.phase;
-    if(d.aiTool) document.getElementById('aiTool').value = d.aiTool;
     if(d.memo) document.getElementById('memo').value = d.memo;
   }
   const savedKey = localStorage.getItem('appKey');
@@ -301,7 +291,6 @@ function clearForm(){
   document.getElementById('date').value = todayStr();
   document.getElementById('topic').value = '';
   document.getElementById('phase').value = '調査';
-  document.getElementById('aiTool').value = 'Claude';
   document.getElementById('memo').value = '';
   document.getElementById('structuredSection').classList.add('hidden');
   document.getElementById('organizeStatus').textContent = '';
@@ -493,7 +482,6 @@ function loadEntry(id){
   document.getElementById('date').value = entry.date || todayStr();
   document.getElementById('topic').value = entry.topic || '';
   document.getElementById('phase').value = entry.phase || '調査';
-  document.getElementById('aiTool').value = entry.aiTool || 'Claude';
   document.getElementById('memo').value = entry.rawMemo || '';
   document.getElementById('f_aiUsage').value = entry.structured?.aiUsage || '';
   document.getElementById('f_findings').value = entry.structured?.findings || '';
@@ -519,7 +507,7 @@ function deleteEntry(id){
 }
 
 loadDraft();
-['date','topic','phase','aiTool','memo'].forEach(id => {
+['date','topic','phase','memo'].forEach(id => {
   const el = document.getElementById(id);
   el.addEventListener('input', scheduleDraftSave);
   el.addEventListener('change', scheduleDraftSave);

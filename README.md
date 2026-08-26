@@ -28,7 +28,7 @@ Geminiが生成した内容をそのままGitHubに出すのではなく、必�
 2. [vercel.com](https://vercel.com) でそのリポジトリをImport
 3. Vercelのプロジェクト設定 → Environment Variables で以下を追加
    - `GEMINI_API_KEY` — Google AI Studio(aistudio.google.com)で発行したAPIキー
-   - `GEMINI_MODEL`(任意) — 使用するモデル名。未設定時は `gemini-2.5-flash` を使用します。Googleは無料枠の対象モデルを変更することがあるため、エラーが出る場合はここを最新のFlash系モデル名に変更してください(最新情報は https://ai.google.dev/gemini-api/docs/pricing で確認できます)
+   - `GEMINI_MODEL`(任意) — 使用するモデル名。未設定時は `gemini-flash-latest` を使用します。これはGoogleが提供する「常に最新のFlashモデルを指すエイリアス」で、特定モデルの廃止に振り回されにくくなっています(最新情報は https://ai.google.dev/gemini-api/docs/models で確認できます)
    - `APP_ACCESS_KEY` — このアプリ専用の合言葉(自分で決めた任意の文字列)。設定しておくと、URLを知らない第三者がこのアプリ経由でAPIを叩けなくなります(=無料枠を勝手に消費されるのを防ぐ簡易的な対策)。未設定の場合、このチェックはスキップされます
 4. Deploy
 5. デプロイ後、アプリ画面の「合言葉」欄に3で設定した`APP_ACCESS_KEY`と同じ文字列を入力する(ブラウザの`localStorage`に保存され、以後は自動で送信されます)
@@ -63,7 +63,7 @@ vercel dev
 
 ```
 GEMINI_API_KEY=xxxxxxxx
-GEMINI_MODEL=gemini-2.5-flash
+GEMINI_MODEL=gemini-flash-latest
 APP_ACCESS_KEY=your-passphrase
 ```
 
@@ -73,4 +73,4 @@ APP_ACCESS_KEY=your-passphrase
 ログの保存先は`localStorage`なので、ブラウザ・端末をまたぐと引き継がれません。複数端末で使いたくなったら、DB(Vercel KV/Postgresなど)への移行を検討してください。
 
 ## モデルについて
-Gemini APIは無料枠の対象モデルやレート制限が変更されることがあります。デフォルトは `gemini-2.5-flash` を指定していますが、エラーになる場合は環境変数 `GEMINI_MODEL` を最新のFlash系モデル名に変更してください。Proモデルは基本的に有料専用になっているため、無料枠で使う場合はFlash系を選んでください。
+Gemini APIは個別のモデル(例: `gemini-2.5-flash`)を、案内された廃止予定日より前に突然使えなくする(404を返す)ことがあります。これを避けるため、このアプリはデフォルトで `gemini-flash-latest` という「常に最新世代のFlashモデルを指すエイリアス」を使っています。特定バージョンを固定したい場合のみ `GEMINI_MODEL` でモデル名を直接指定してください。

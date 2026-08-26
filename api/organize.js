@@ -93,7 +93,7 @@ export default async function handler(req, res) {
     res.status(500).json({ error: 'サーバーにGEMINI_API_KEYが設定されていません(Vercelの環境変数を確認してください)' });
     return;
   }
-  const model = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
+  const model = process.env.GEMINI_MODEL || 'gemini-flash-latest';
 
   const system = `あなたは開発者の雑多な作業メモを、以下6項目のJSONに整理するアシスタントです。
 メモに書かれていないことは無理に埋めず、読み取れない場合は「(メモからは読み取れず)」と記載してください。事実を勝手に付け足さないでください。
