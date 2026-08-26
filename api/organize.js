@@ -95,21 +95,23 @@ export default async function handler(req, res) {
   }
   const model = process.env.GEMINI_MODEL || 'gemini-flash-latest';
 
-  const system = `あなたは開発者の雑多な作業メモを、以下6項目のJSONに整理するアシスタントです。
-メモに書かれていないことは無理に埋めず、読み取れない場合は「(メモからは読み取れず)」と記載してください。事実を勝手に付け足さないでください。
-出力は次のキーを持つJSONオブジェクトのみを返してください。前置き、コードフェンス、説明文は一切不要です。
-{
-  "aiUsage": "AIに何を依頼したか",
-  "findings": "AIや調査からわかったこと",
-  "verification": "どのように確認・検証したか",
-  "judgment": "採用/不採用など自分の判断",
-  "effect": "AI活用によって何が良くなったか",
-  "learning": "学びや気づき、AIの問題点など"
-}`;
+  const system = `あなたは開発者が書いた雑多な作業メモを、Markdownのログとして整理するアシスタントです。
+
+# 最重要ルール(必ず守ること)
+1. メモに明確に書かれていない内容を、推測や補完で追加しないでください。効果・感想・判断など、書かれていない情報を勝手に生成することは禁止です。
+2. メモから読み取れない項目は出力しないでください。「(メモからは読み取れず)」のような穴埋め文を書く代わりに、その見出しごと省略してください。
+3. メモの意味を変えないでください。読みやすい自然な文章に言い換えるのはOKですが、書かれていない事実・判断・効果を付け加えるのは禁止です。
+4. 見出しは固定しないでください。「工程」「AI活用」「わかったこと」「検証」「自分の判断」「効果」「学び・失敗」は一例であり、メモの内容に応じて必要な見出しだけを、内容に合った名前で使ってください。
+5. あなたの役割は情報を追加する人ではなく、メモを整理・構造化する人です。判断に迷ったら、書かない方を選んでください。
+
+# 出力形式
+- Markdownの見出し(###)と、その下の本文だけで構成してください。
+- 前置き、説明文、コードフェンス(\`\`\`)は一切不要です。
+- 日付の見出し(## から始まる行)は生成しないでください。呼び出し側で付与します。
+- 最初のセクションは、その回に何に取り組んだかが一言でわかる見出しにしてください(工程名やトピックを参考にしてよいですが、内容が伴わなければ使わなくて構いません)。`;
 
   const userMsg = `工程: ${phase || '(未選択)'}
 トピック: ${topic || '(未入力)'}
-使用AI: ${aiTool || '(未選択)'}
 
 作業メモ:
 ${memo}`;
@@ -127,8 +129,7 @@ ${memo}`;
           systemInstruction: { parts: [{ text: system }] },
           contents: [{ role: 'user', parts: [{ text: userMsg }] }],
           generationConfig: {
-            maxOutputTokens: 1000,
-            responseMimeType: 'application/json'
+            maxOutputTokens: 1000
           }
         })
       }
@@ -160,18 +161,16 @@ ${memo}`;
     }
 
     const text = data?.candidates?.[0]?.content?.parts?.map((p) => p.text || '').join('') || '';
-    const cleaned = text.replace(/```json|```/g, '').trim();
+    let cleaned = text.replace(/```markdown|```/g, '').trim();
+    // 万一AIが日付見出し(## ...)を含めてきた場合はサーバー側で除去する(呼び出し側が付与するため)
+    cleaned = cleaned.replace(/^##\s.*\n+/, '').trim();
 
-    let parsed;
-    try {
-      parsed = JSON.parse(cleaned);
-    } catch (parseErr) {
-      console.error('Gemini response parse error', text);
-      res.status(502).json({ error: 'AIの応答を解釈できませんでした。もう一度お試しください。' });
+    if (!cleaned) {
+      res.status(502).json({ error: 'AIの応答が空でした。もう一度お試しください。' });
       return;
     }
 
-    res.status(200).json(parsed);
+    res.status(200).json({ markdown: cleaned });
   } catch (e) {
     console.error('organize handler error', e);
     res.status(500).json({ error: '整理処理に失敗しました。時間をおいて再度お試しください。' });

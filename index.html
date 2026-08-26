@@ -184,19 +184,7 @@
 
     <div id="structuredSection" class="hidden">
       <hr class="divider">
-      <p class="section-title"><span class="stamp" id="phaseStamp">調査</span> 整理結果(自由に編集できます)</p>
-      <div class="structured-grid">
-        <div><label>AI活用(何を依頼したか)</label><textarea id="f_aiUsage"></textarea></div>
-        <div><label>わかったこと</label><textarea id="f_findings"></textarea></div>
-        <div><label>検証(どう確認したか)</label><textarea id="f_verification"></textarea></div>
-        <div><label>自分の判断</label><textarea id="f_judgment"></textarea></div>
-        <div><label>効果</label><textarea id="f_effect"></textarea></div>
-        <div><label>学び・失敗</label><textarea id="f_learning"></textarea></div>
-      </div>
-      <button class="btn small" onclick="buildMarkdown()">Markdownを生成/更新</button>
-
-      <hr class="divider">
-      <p class="section-title">Markdownプレビュー(直接編集もできます)</p>
+      <p class="section-title"><span class="stamp" id="phaseStamp">調査</span> Markdownプレビュー(自由に編集できます)</p>
       <textarea id="mdPreview"></textarea>
       <div class="actions">
         <button class="btn primary" onclick="copyMarkdown()">Markdownをコピー</button>
@@ -334,16 +322,10 @@ async function organizeLog(){
     if(!response.ok){
       throw new Error(parsed.error || 'unknown error');
     }
-    document.getElementById('f_aiUsage').value = parsed.aiUsage || '';
-    document.getElementById('f_findings').value = parsed.findings || '';
-    document.getElementById('f_verification').value = parsed.verification || '';
-    document.getElementById('f_judgment').value = parsed.judgment || '';
-    document.getElementById('f_effect').value = parsed.effect || '';
-    document.getElementById('f_learning').value = parsed.learning || '';
     document.getElementById('phaseStamp').textContent = state.phase;
+    document.getElementById('mdPreview').value = `## ${fmtDateForMd(state.date)}\n\n${parsed.markdown || ''}`;
     document.getElementById('structuredSection').classList.remove('hidden');
     statusEl.textContent = '整理しました。内容を確認・編集してください。';
-    buildMarkdown();
   }catch(e){
     console.error(e);
     statusEl.textContent = '整理に失敗しました(' + e.message + ')。';
@@ -351,44 +333,6 @@ async function organizeLog(){
   }finally{
     document.getElementById('organizeBtn').disabled = false;
   }
-}
-
-function buildMarkdown(){
-  const state = getFormState();
-  const f = {
-    aiUsage: document.getElementById('f_aiUsage').value,
-    findings: document.getElementById('f_findings').value,
-    verification: document.getElementById('f_verification').value,
-    judgment: document.getElementById('f_judgment').value,
-    effect: document.getElementById('f_effect').value,
-    learning: document.getElementById('f_learning').value
-  };
-  const md = `## ${fmtDateForMd(state.date)}
-
-### ${state.topic || '(トピック未入力)'}
-
-#### 工程
-${state.phase}
-
-#### AI活用
-${f.aiUsage}
-
-#### わかったこと
-${f.findings}
-
-#### 検証
-${f.verification}
-
-#### 自分の判断
-${f.judgment}
-
-#### 効果
-${f.effect}
-
-#### 学び・失敗
-${f.learning}
-`;
-  document.getElementById('mdPreview').value = md;
 }
 
 async function copyMarkdown(){
@@ -420,14 +364,6 @@ function saveEntry(){
     phase: state.phase,
     aiTool: state.aiTool,
     rawMemo: state.memo,
-    structured: {
-      aiUsage: document.getElementById('f_aiUsage').value,
-      findings: document.getElementById('f_findings').value,
-      verification: document.getElementById('f_verification').value,
-      judgment: document.getElementById('f_judgment').value,
-      effect: document.getElementById('f_effect').value,
-      learning: document.getElementById('f_learning').value
-    },
     markdown: document.getElementById('mdPreview').value,
     updatedAt: Date.now()
   };
@@ -483,12 +419,6 @@ function loadEntry(id){
   document.getElementById('topic').value = entry.topic || '';
   document.getElementById('phase').value = entry.phase || '調査';
   document.getElementById('memo').value = entry.rawMemo || '';
-  document.getElementById('f_aiUsage').value = entry.structured?.aiUsage || '';
-  document.getElementById('f_findings').value = entry.structured?.findings || '';
-  document.getElementById('f_verification').value = entry.structured?.verification || '';
-  document.getElementById('f_judgment').value = entry.structured?.judgment || '';
-  document.getElementById('f_effect').value = entry.structured?.effect || '';
-  document.getElementById('f_learning').value = entry.structured?.learning || '';
   document.getElementById('phaseStamp').textContent = entry.phase || '';
   document.getElementById('mdPreview').value = entry.markdown || '';
   document.getElementById('structuredSection').classList.remove('hidden');
